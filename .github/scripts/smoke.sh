@@ -23,6 +23,7 @@ trap cleanup EXIT
 case "$kind" in
   status)
     docker run -d --name "$name" -p 127.0.0.1:18080:8080 -e TRAEFIK_HOST=proxy.invalid \
+      -e RUNNER_HEARTBEAT_TOKEN=smoke-token \
       --read-only --cap-drop ALL --security-opt no-new-privileges:true \
       --tmpfs /tmp:size=16m,mode=1777 --mount type=volume,dst=/data \
       "$image" >/dev/null
@@ -38,6 +39,10 @@ case "$kind" in
     test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
     jq -e "$proxy" <<<"$body" >/dev/null
     if grep -q 'proxy\.invalid' <<<"$body"; then echo "hidden hostname leaked through the API"; exit 1; fi
+    # Pushed checks: a report with the token is accepted, one without is not.
+    push="$base/api/v1/endpoints/infrastructure_gitlab-runner/external?success=true"
+    test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$push")" = 401
+    curl -fsS -o /dev/null -X POST -H 'Authorization: Bearer smoke-token' "$push"
     ;;
 
   status-web)

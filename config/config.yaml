@@ -169,3 +169,15 @@ endpoints:
       hide-hostname: true
       hide-url: true
       resolve-successful-conditions: true
+
+# --- Pushed checks ----------------------------------------------------------------------------
+# For things that accept no incoming connections: a timer on the server reports their state every
+# minute (POST /api/v1/endpoints/<key>/external, reachable only inside the server because Traefik
+# routes GET/HEAD only). No report for a whole heartbeat interval counts as down.
+# RUNNER_HEARTBEAT_TOKEN must be set, or Gatus refuses to start.
+external-endpoints:
+  - name: GitLab runner
+    group: Infrastructure
+    token: "${RUNNER_HEARTBEAT_TOKEN}"
+    heartbeat:
+      interval: 5m

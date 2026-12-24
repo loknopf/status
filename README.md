@@ -20,7 +20,9 @@ A static page (plain HTML, CSS and JS, no server-side rendering) shows the resul
 
 ## What's monitored
 
-All checks go through the public URLs, the same way a visitor would.
+All checks go through the public URLs, the same way a visitor would. The one exception is the
+GitLab runner, which accepts no incoming connections: the server reports its state to Gatus
+instead (`external-endpoints` in the config). Traefik doesn't route that `POST`.
 
 | Group          | Name          | Check                                         | Expects                                                                |
 | -------------- | ------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
@@ -30,6 +32,7 @@ All checks go through the public URLs, the same way a visitor would.
 | Services       | Nextcloud     | `GET https://cloud.loknopf.dev/status.php`    | `200`, `installed == true`, `maintenance == false`, `needsDbUpgrade == false` |
 | Services       | Grafana       | `GET https://grafana.loknopf.dev/api/health`  | `200`, `database == ok`                                                |
 | Infrastructure | Reverse proxy | `GET` Traefik dashboard (hostname hidden)     | `401` (basic auth in front)                                            |
+| Infrastructure | GitLab runner | heartbeat pushed by the server every minute   | registered and connected; down after 5 min without a report            |
 | Certificates   | 7 domains     | `tls://<domain>:443` every 5 min              | handshake OK, certificate valid > 7 days                               |
 
 Every HTTP check also requires `[RESPONSE_TIME] < 1500`. HTTP checks run every 60 s.
@@ -113,7 +116,8 @@ finished. The server uses
 
 It assumes Traefik's entrypoint is `websecure` and its certresolver is `letsencrypt`, and that
 Traefik is attached to `proxy-status`. Next to the compose file, a `.env` must set
-`TRAEFIK_HOST=<dashboard hostname>`; compose refuses to start without it. Set `STATUS_TAG=<sha>`
+`TRAEFIK_HOST=<dashboard hostname>` and `RUNNER_HEARTBEAT_TOKEN=<random token>`; compose refuses to
+start without them. Set `STATUS_TAG=<sha>`
 in the same file to pin or roll back.
 
 ## Local development
