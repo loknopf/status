@@ -50,6 +50,7 @@ class Fake:
         self.key = key_of(self.group, self.name)
         self.tls = self.group == "Certificates"  # by group: hidden endpoints have no URL here
         self.proxy = self.group == "Infrastructure"
+        self.pushed = meta["method"] == "PUSH"  # heartbeat: no conditions, status or hostname
         self.current = current  # up | slow | down
         rnd = random.Random(self.key)
         self.base_ms = 12 if self.proxy else rnd.randint(60, 320)
@@ -91,7 +92,9 @@ class Fake:
         slow = self.current == "slow" and age < 25
         ms = self.base_ms + self.rnd.randint(-15, 25) + (1800 if slow else 0)
         # Like config/config.yaml: only the tls:// checks carry [CERTIFICATE_EXPIRATION].
-        if self.tls:
+        if self.pushed:
+            conds = []
+        elif self.tls:
             cert = go_duration(self.cert)
             conds = [("[CONNECTED] (true) == true", True), (f"[CERTIFICATE_EXPIRATION] ({cert}) > 168h", True)]
         elif down:
@@ -105,7 +108,9 @@ class Fake:
             "success": all(ok for _, ok in conds),
             "timestamp": iso(NOW - timedelta(minutes=age, seconds=7)),
         }
-        if down:
+        if self.pushed:
+            pass
+        elif down:
             r["errors"] = [f'Get "{self.meta["url"]}": context deadline exceeded (Client.Timeout exceeded)']
         else:
             r["status"] = 0 if self.tls else (401 if self.proxy else 200)

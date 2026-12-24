@@ -84,7 +84,7 @@ function endpointRow(st, meta, now) {
     key: st.key,
     name: st.name,
     group: st.group || 'Other',
-    host: meta?.url ? hostOf(meta.url) : latest?.hostname || 'hostname hidden',
+    host: meta?.method === 'PUSH' ? 'heartbeat' : meta?.url ? hostOf(meta.url) : latest?.hostname || 'hostname hidden',
     href: `/service.html?key=${encodeURIComponent(st.key)}`,
     state,
     reason: state === 'down' ? 'is down'
@@ -93,7 +93,8 @@ function endpointRow(st, meta, now) {
     ms: latest && state !== 'down' ? Math.round(latest.duration / 1e6) : null,
     lastCheck: latest ? Date.parse(latest.timestamp) : 0,
     failingSince: history?.failingSince ?? (latest && !latest.success ? Date.parse(latest.timestamp) : null),
-    interval: meta ? parseGoDuration(meta.interval) : null,
+    // For pushed checks this is the deadline, not how often they report.
+    interval: meta && meta.method !== 'PUSH' ? parseGoDuration(meta.interval) : null,
     certMs: certRemainingMs(latest),
     days: history?.days || emptyDays(now, DAYS),
     uptime: history?.uptime ?? null,

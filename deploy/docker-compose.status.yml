@@ -9,6 +9,8 @@
 #
 # Needs a .env next to this file with the Traefik dashboard's hostname (kept out of the public repo):
 #   TRAEFIK_HOST=<dashboard hostname>
+# and the token the server's GitLab runner heartbeat uses (any random string, e.g. openssl rand -hex 32):
+#   RUNNER_HEARTBEAT_TOKEN=<token>
 #
 # Releases (v* tags) are published as :latest, :X.Y.Z, :X.Y, :X and :<commit sha>.
 # Set STATUS_TAG=<version or sha> in .env to pin or roll back.
@@ -28,6 +30,7 @@ services:
     cpus: 0.5
     environment:
       TRAEFIK_HOST: ${TRAEFIK_HOST:?set TRAEFIK_HOST in .env next to this file}
+      RUNNER_HEARTBEAT_TOKEN: ${RUNNER_HEARTBEAT_TOKEN:?set RUNNER_HEARTBEAT_TOKEN in .env next to this file}
     tmpfs:
       - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
     volumes:

@@ -13,6 +13,8 @@ services:
     environment:
       # export TRAEFIK_HOST=<dashboard hostname> to check the real proxy; the default just fails
       TRAEFIK_HOST: ${TRAEFIK_HOST:-proxy.invalid}
+      # nothing reports locally, so the runner shows as down after 5 min
+      RUNNER_HEARTBEAT_TOKEN: ${RUNNER_HEARTBEAT_TOKEN:-dev}
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

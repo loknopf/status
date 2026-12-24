@@ -57,9 +57,12 @@ function renderHero(st, latest, meta) {
   pill.textContent = state === 'down' ? `down for ${formatDuration(Date.now() - failingSince(st, latest))}` : STATE_LABEL[state];
   pill.hidden = false;
 
-  const every = meta ? ` · every ${formatInterval(parseGoDuration(meta.interval))}` : '';
+  const pushed = meta?.method === 'PUSH';
+  const interval = meta ? formatInterval(parseGoDuration(meta.interval)) : '';
+  const every = !interval ? '' : pushed ? ` · down after ${interval} without a report` : ` · every ${interval}`;
   let target;
-  if (!meta?.url) target = `${meta?.method || 'GET'} · hostname hidden`;
+  if (pushed) target = 'Heartbeat';
+  else if (!meta?.url) target = `${meta?.method || 'GET'} · hostname hidden`;
   else if (meta.url.startsWith('tls://')) target = `TLS ${meta.url.slice('tls://'.length)}`;
   else target = `${meta.method || 'GET'} ${meta.url}`;
   $('#target').textContent = `${target}${every}`;
